@@ -548,7 +548,7 @@ theorem lax_functor_drift_bound
   induction L with
   | zero => exact hInit
   | succ n ih =>
-    simp only [driftBound, Fin.val_last, Fin.val_castSucc]
+    simp only [driftBound]
     have hmul := OrderedCommRing.mul_le_mul_of_nonneg_left (hLip n) ih
     exact OrderedCommRing.le_trans (hStep n)
       (OrderedCommRing.add_le_add hmul (OrderedCommRing.le_refl (eps n)))
