@@ -1,0 +1,179 @@
+{
+  "model": "27B Qwen3.5-architecture hybrid decoder LLM (GGUF mixed IQ2-IQ4)",
+  "architecture": {
+    "L": 65,
+    "d": 5120,
+    "N": 17408,
+    "K": 13056,
+    "mlp_reduction_pct": 25.0
+  },
+  "mlp_layer_bench": {
+    "teacher_ms": 11.236,
+    "student_ms": 8.345,
+    "mlp_speedup": 1.347
+  },
+  "summary": {
+    "layers_evaluated": 14,
+    "mag_mean_rel_l2": 0.35322,
+    "mag_mean_cos": 0.93254,
+    "ot_galerkin_mean_rel_l2": 0.35375,
+    "ot_galerkin_mean_cos": 0.93293,
+    "total_sec": 76.0
+  },
+  "per_layer": {
+    "0": {
+      "mag_rel_l2": 0.12642,
+      "mag_cos": 0.99366,
+      "ot_galerkin_rel_l2": 0.10888,
+      "ot_galerkin_cos": 0.99407,
+      "quant_types": [
+        "IQ2_XS",
+        "IQ2_S",
+        "IQ3_XXS"
+      ]
+    },
+    "5": {
+      "mag_rel_l2": 0.36027,
+      "mag_cos": 0.93279,
+      "ot_galerkin_rel_l2": 0.35965,
+      "ot_galerkin_cos": 0.93424,
+      "quant_types": [
+        "IQ3_S",
+        "IQ3_S",
+        "IQ3_S"
+      ]
+    },
+    "10": {
+      "mag_rel_l2": 0.3584,
+      "mag_cos": 0.93331,
+      "ot_galerkin_rel_l2": 0.35785,
+      "ot_galerkin_cos": 0.93366,
+      "quant_types": [
+        "IQ3_XXS",
+        "IQ3_S",
+        "IQ3_XXS"
+      ]
+    },
+    "15": {
+      "mag_rel_l2": 0.38465,
+      "mag_cos": 0.92287,
+      "ot_galerkin_rel_l2": 0.39521,
+      "ot_galerkin_cos": 0.92033,
+      "quant_types": [
+        "IQ3_XXS",
+        "IQ2_S",
+        "IQ2_S"
+      ]
+    },
+    "20": {
+      "mag_rel_l2": 0.34114,
+      "mag_cos": 0.94037,
+      "ot_galerkin_rel_l2": 0.33549,
+      "ot_galerkin_cos": 0.9422,
+      "quant_types": [
+        "IQ3_S",
+        "IQ3_S",
+        "IQ4_XS"
+      ]
+    },
+    "25": {
+      "mag_rel_l2": 0.38587,
+      "mag_cos": 0.92194,
+      "ot_galerkin_rel_l2": 0.37544,
+      "ot_galerkin_cos": 0.92705,
+      "quant_types": [
+        "IQ4_XS",
+        "Q4_K",
+        "IQ4_XS"
+      ]
+    },
+    "30": {
+      "mag_rel_l2": 0.37494,
+      "mag_cos": 0.92653,
+      "ot_galerkin_rel_l2": 0.38074,
+      "ot_galerkin_cos": 0.92627,
+      "quant_types": [
+        "IQ3_S",
+        "IQ4_XS",
+        "IQ4_XS"
+      ]
+    },
+    "35": {
+      "mag_rel_l2": 0.38346,
+      "mag_cos": 0.92237,
+      "ot_galerkin_rel_l2": 0.3838,
+      "ot_galerkin_cos": 0.92375,
+      "quant_types": [
+        "IQ3_S",
+        "IQ4_XS",
+        "IQ4_XS"
+      ]
+    },
+    "40": {
+      "mag_rel_l2": 0.39861,
+      "mag_cos": 0.91626,
+      "ot_galerkin_rel_l2": 0.39526,
+      "ot_galerkin_cos": 0.91977,
+      "quant_types": [
+        "IQ4_XS",
+        "IQ4_XS",
+        "IQ4_XS"
+      ]
+    },
+    "45": {
+      "mag_rel_l2": 0.40542,
+      "mag_cos": 0.91356,
+      "ot_galerkin_rel_l2": 0.3965,
+      "ot_galerkin_cos": 0.91896,
+      "quant_types": [
+        "IQ3_S",
+        "IQ4_XS",
+        "IQ4_XS"
+      ]
+    },
+    "50": {
+      "mag_rel_l2": 0.37339,
+      "mag_cos": 0.92779,
+      "ot_galerkin_rel_l2": 0.36447,
+      "ot_galerkin_cos": 0.93154,
+      "quant_types": [
+        "IQ4_XS",
+        "IQ4_XS",
+        "IQ4_XS"
+      ]
+    },
+    "55": {
+      "mag_rel_l2": 0.38652,
+      "mag_cos": 0.92138,
+      "ot_galerkin_rel_l2": 0.40256,
+      "ot_galerkin_cos": 0.91688,
+      "quant_types": [
+        "IQ4_XS",
+        "IQ4_XS",
+        "Q5_K"
+      ]
+    },
+    "60": {
+      "mag_rel_l2": 0.37409,
+      "mag_cos": 0.92646,
+      "ot_galerkin_rel_l2": 0.39201,
+      "ot_galerkin_cos": 0.92052,
+      "quant_types": [
+        "Q5_K",
+        "Q5_K",
+        "IQ4_XS"
+      ]
+    },
+    "64": {
+      "mag_rel_l2": 0.29187,
+      "mag_cos": 0.95625,
+      "ot_galerkin_rel_l2": 0.30468,
+      "ot_galerkin_cos": 0.95177,
+      "quant_types": [
+        "Q6_K",
+        "Q6_K",
+        "Q6_K"
+      ]
+    }
+  }
+}

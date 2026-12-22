@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+*.pt
+*.safetensors
+*.gguf
+ComfyUI/
+tokenizer/
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.blg
+paper/*.bbl

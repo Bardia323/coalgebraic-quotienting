@@ -1,0 +1,160 @@
+{
+  "model": "Flux-2-Klein-4B (flux-2-klein-4b-fp8.safetensors)",
+  "architecture": {
+    "double_blocks": 5,
+    "single_blocks": 20,
+    "d": 3072,
+    "N": 9216,
+    "K": 6144,
+    "mlp_reduction_pct": 33.3
+  },
+  "teacher": {
+    "throughput": {
+      "ms_per_step_1024": 391.54,
+      "four_step_ms": 1566.18
+    },
+    "size_gb": 4.07
+  },
+  "runs": {
+    "magnitude": {
+      "compress_sec": 19.7,
+      "mean_layer_rel_l2": 1.14075,
+      "max_layer_rel_l2": 2.25764,
+      "eval": {
+        "mean_vel_rel_l2": 1.52803,
+        "mean_vel_cos": 0.50042
+      },
+      "throughput": {
+        "ms_per_step_1024": 326.12,
+        "four_step_ms": 1304.49
+      },
+      "speedup_vs_teacher": 1.201,
+      "layer_rel_l2": {
+        "double.0.img_mlp": 0.31937,
+        "double.0.txt_mlp": 0.5342,
+        "double.1.img_mlp": 0.54621,
+        "double.1.txt_mlp": 0.86818,
+        "double.2.img_mlp": 0.62963,
+        "double.2.txt_mlp": 1.15022,
+        "double.3.img_mlp": 0.61217,
+        "double.3.txt_mlp": 1.07182,
+        "double.4.img_mlp": 0.62422,
+        "double.4.txt_mlp": 0.95366,
+        "single.0": 1.38216,
+        "single.1": 1.82591,
+        "single.2": 1.68446,
+        "single.3": 1.71377,
+        "single.4": 1.64969,
+        "single.5": 2.25764,
+        "single.6": 1.39415,
+        "single.7": 1.48596,
+        "single.8": 1.45041,
+        "single.9": 1.33767,
+        "single.10": 1.23337,
+        "single.11": 1.16671,
+        "single.12": 1.15626,
+        "single.13": 1.09471,
+        "single.14": 1.10691,
+        "single.15": 1.06877,
+        "single.16": 1.06005,
+        "single.17": 0.95502,
+        "single.18": 0.93077,
+        "single.19": 0.95841
+      }
+    },
+    "local_ot": {
+      "compress_sec": 131.0,
+      "mean_layer_rel_l2": 0.11716,
+      "max_layer_rel_l2": 0.18214,
+      "eval": {
+        "mean_vel_rel_l2": 0.30508,
+        "mean_vel_cos": 0.9503
+      },
+      "throughput": {
+        "ms_per_step_1024": 326.27,
+        "four_step_ms": 1305.09
+      },
+      "speedup_vs_teacher": 1.2,
+      "layer_rel_l2": {
+        "double.0.img_mlp": 0.07627,
+        "double.0.txt_mlp": 0.00158,
+        "double.1.img_mlp": 0.12253,
+        "double.1.txt_mlp": 0.00966,
+        "double.2.img_mlp": 0.16628,
+        "double.2.txt_mlp": 0.01608,
+        "double.3.img_mlp": 0.16738,
+        "double.3.txt_mlp": 0.02068,
+        "double.4.img_mlp": 0.08077,
+        "double.4.txt_mlp": 0.0211,
+        "single.0": 0.13802,
+        "single.1": 0.16154,
+        "single.2": 0.16677,
+        "single.3": 0.15765,
+        "single.4": 0.12039,
+        "single.5": 0.08984,
+        "single.6": 0.09984,
+        "single.7": 0.1227,
+        "single.8": 0.14515,
+        "single.9": 0.15117,
+        "single.10": 0.15193,
+        "single.11": 0.15124,
+        "single.12": 0.16241,
+        "single.13": 0.1689,
+        "single.14": 0.18214,
+        "single.15": 0.17606,
+        "single.16": 0.17412,
+        "single.17": 0.13598,
+        "single.18": 0.13085,
+        "single.19": 0.04575
+      }
+    },
+    "self_healing": {
+      "compress_sec": 131.0,
+      "mean_layer_rel_l2": 0.10159,
+      "max_layer_rel_l2": 0.1681,
+      "eval": {
+        "mean_vel_rel_l2": 0.35387,
+        "mean_vel_cos": 0.93392
+      },
+      "throughput": {
+        "ms_per_step_1024": 325.93,
+        "four_step_ms": 1303.7
+      },
+      "speedup_vs_teacher": 1.201,
+      "layer_rel_l2": {
+        "double.0.img_mlp": 0.07627,
+        "double.0.txt_mlp": 0.00158,
+        "double.1.img_mlp": 0.11455,
+        "double.1.txt_mlp": 0.00219,
+        "double.2.img_mlp": 0.15475,
+        "double.2.txt_mlp": 0.00154,
+        "double.3.img_mlp": 0.14946,
+        "double.3.txt_mlp": 0.00122,
+        "double.4.img_mlp": 0.0683,
+        "double.4.txt_mlp": 0.00106,
+        "single.0": 0.12065,
+        "single.1": 0.1344,
+        "single.2": 0.13168,
+        "single.3": 0.12179,
+        "single.4": 0.09214,
+        "single.5": 0.06975,
+        "single.6": 0.07652,
+        "single.7": 0.10171,
+        "single.8": 0.12832,
+        "single.9": 0.13521,
+        "single.10": 0.14051,
+        "single.11": 0.14052,
+        "single.12": 0.15212,
+        "single.13": 0.15669,
+        "single.14": 0.1681,
+        "single.15": 0.16274,
+        "single.16": 0.16318,
+        "single.17": 0.12508,
+        "single.18": 0.11957,
+        "single.19": 0.03597
+      },
+      "saved_fp8_path": "ComfyUI/models/diffusion_models/flux-2-klein-4b-quotient-fp8.safetensors",
+      "saved_fp8_gb": 3.22
+    }
+  }
+}

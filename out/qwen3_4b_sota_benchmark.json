@@ -1,0 +1,196 @@
+{
+  "model": "Qwen3-4B (36L, d=2560, N=9728, SwiGLU, BF16)",
+  "calibration": {
+    "dataset": "WikiText-2 train",
+    "tokens": 65536
+  },
+  "evaluation": {
+    "wikitext2_test_seqlen": 2048,
+    "wikitext2_test_chunks": 145,
+    "n_per_task": 250
+  },
+  "runs": {
+    "teacher": {
+      "wikitext2_ppl": 15.23,
+      "zero_shot": {
+        "piqa": 77.6,
+        "hellaswag": 53.6,
+        "winogrande": 61.2,
+        "arc_easy": 71.6,
+        "arc_challenge": 47.6,
+        "boolq": 81.6,
+        "avg_6task": 65.53
+      }
+    },
+    "wanda_struct_25": {
+      "method": "wanda_struct",
+      "mlp_reduction_pct": 25.0,
+      "K": 7296,
+      "compress_sec": 109.9,
+      "mean_layer_rel_l2": 0.22906,
+      "wikitext2_ppl": 18.347,
+      "zero_shot": {
+        "piqa": 72.4,
+        "hellaswag": 50.0,
+        "winogrande": 65.6,
+        "arc_easy": 51.6,
+        "arc_challenge": 37.6,
+        "boolq": 65.6,
+        "avg_6task": 57.13
+      }
+    },
+    "flap_25": {
+      "method": "flap",
+      "mlp_reduction_pct": 25.0,
+      "K": 7296,
+      "compress_sec": 112.8,
+      "mean_layer_rel_l2": 0.22222,
+      "wikitext2_ppl": 18.128,
+      "zero_shot": {
+        "piqa": 70.8,
+        "hellaswag": 50.4,
+        "winogrande": 64.0,
+        "arc_easy": 55.6,
+        "arc_challenge": 39.6,
+        "boolq": 72.8,
+        "avg_6task": 58.87
+      }
+    },
+    "whitened_svd_25": {
+      "method": "whitened_svd",
+      "mlp_reduction_pct": 25.0,
+      "K": 7296,
+      "compress_sec": 177.1,
+      "mean_layer_rel_l2": 0.3505,
+      "wikitext2_ppl": 24.334,
+      "zero_shot": {
+        "piqa": 70.0,
+        "hellaswag": 48.0,
+        "winogrande": 58.0,
+        "arc_easy": 51.2,
+        "arc_challenge": 34.4,
+        "boolq": 69.6,
+        "avg_6task": 55.2
+      }
+    },
+    "local_ot_25": {
+      "method": "local_ot",
+      "mlp_reduction_pct": 25.0,
+      "K": 7296,
+      "compress_sec": 669.2,
+      "mean_layer_rel_l2": 0.14841,
+      "wikitext2_ppl": 18.001,
+      "zero_shot": {
+        "piqa": 74.0,
+        "hellaswag": 50.8,
+        "winogrande": 62.4,
+        "arc_easy": 62.0,
+        "arc_challenge": 37.2,
+        "boolq": 77.6,
+        "avg_6task": 60.67
+      }
+    },
+    "self_healing_25": {
+      "method": "self_healing",
+      "mlp_reduction_pct": 25.0,
+      "K": 7296,
+      "compress_sec": 714.4,
+      "mean_layer_rel_l2": 0.31309,
+      "wikitext2_ppl": 20.028,
+      "zero_shot": {
+        "piqa": 69.2,
+        "hellaswag": 46.8,
+        "winogrande": 57.2,
+        "arc_easy": 53.6,
+        "arc_challenge": 31.2,
+        "boolq": 71.6,
+        "avg_6task": 54.93
+      }
+    },
+    "wanda_struct_50": {
+      "method": "wanda_struct",
+      "mlp_reduction_pct": 50.0,
+      "K": 4864,
+      "compress_sec": 113.9,
+      "mean_layer_rel_l2": 0.37881,
+      "wikitext2_ppl": 28.086,
+      "zero_shot": {
+        "piqa": 58.8,
+        "hellaswag": 44.0,
+        "winogrande": 56.4,
+        "arc_easy": 39.6,
+        "arc_challenge": 24.8,
+        "boolq": 62.8,
+        "avg_6task": 47.73
+      }
+    },
+    "flap_50": {
+      "method": "flap",
+      "mlp_reduction_pct": 50.0,
+      "K": 4864,
+      "compress_sec": 113.7,
+      "mean_layer_rel_l2": 0.36411,
+      "wikitext2_ppl": 26.347,
+      "zero_shot": {
+        "piqa": 59.2,
+        "hellaswag": 45.2,
+        "winogrande": 58.4,
+        "arc_easy": 38.8,
+        "arc_challenge": 24.4,
+        "boolq": 43.2,
+        "avg_6task": 44.87
+      }
+    },
+    "whitened_svd_50": {
+      "method": "whitened_svd",
+      "mlp_reduction_pct": 50.0,
+      "K": 4864,
+      "compress_sec": 178.0,
+      "mean_layer_rel_l2": 0.50619,
+      "wikitext2_ppl": 75.177,
+      "zero_shot": {
+        "piqa": 50.0,
+        "hellaswag": 36.0,
+        "winogrande": 52.8,
+        "arc_easy": 36.8,
+        "arc_challenge": 24.4,
+        "boolq": 42.8,
+        "avg_6task": 40.47
+      }
+    },
+    "local_ot_50": {
+      "method": "local_ot",
+      "mlp_reduction_pct": 50.0,
+      "K": 4864,
+      "compress_sec": 416.6,
+      "mean_layer_rel_l2": 0.26984,
+      "wikitext2_ppl": 23.831,
+      "zero_shot": {
+        "piqa": 59.2,
+        "hellaswag": 43.2,
+        "winogrande": 55.2,
+        "arc_easy": 38.8,
+        "arc_challenge": 26.4,
+        "boolq": 67.2,
+        "avg_6task": 48.33
+      }
+    },
+    "self_healing_50": {
+      "method": "self_healing",
+      "mlp_reduction_pct": 50.0,
+      "K": 4864,
+      "compress_sec": 465.6,
+      "mean_layer_rel_l2": 0.48911,
+      "wikitext2_ppl": 38.258,
+      "zero_shot": {
+        "piqa": 56.0,
+        "hellaswag": 36.0,
+        "winogrande": 56.0,
+        "arc_easy": 37.2,
+        "arc_challenge": 19.6,
+        "boolq": 47.2,
+        "avg_6task": 42.0
+      }
+    }
+  }
+}

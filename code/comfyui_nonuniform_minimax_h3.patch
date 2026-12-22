@@ -1,0 +1,42 @@
+diff --git a/comfy/ldm/minimax/model.py b/comfy/ldm/minimax/model.py
+index 440d47ef..8cd57ce2 100644
+--- a/comfy/ldm/minimax/model.py
++++ b/comfy/ldm/minimax/model.py
+@@ -504,14 +504,17 @@ class MiniMaxH3Model(nn.Module):
+                                               dtype=torch.float32, device=device, operations=operations)
+         self.rope = nn.Module()
+         self.rope.register_buffer("inv_freq", torch.empty(rope_inv_freq_len, dtype=torch.float32))
++        tr_ffn = kwargs.get("token_refiner_ffn_hidden_size", ffn_hidden_size)
++        block_ffns = kwargs.get("block_ffn_sizes", None)
+         self.token_refiner = TokenRefiner(token_refiner_num_layers, hidden_size, num_attention_heads,
+-                                          attention_head_dim, ffn_hidden_size, norm_eps, qk_norm_eps,
++                                          attention_head_dim, tr_ffn, norm_eps, qk_norm_eps,
+                                           final_norm_eps, dtype=dtype, device=device, operations=operations)
+         self.blocks = nn.ModuleList([
+-            DiTBlock(hidden_size, num_attention_heads, attention_head_dim, ffn_hidden_size,
++            DiTBlock(hidden_size, num_attention_heads, attention_head_dim,
++                     block_ffns[i] if block_ffns is not None else ffn_hidden_size,
+                      time_embed_dim, norm_eps, qk_norm_eps, **curve, gate_compress=gate_compress,
+                      dtype=dtype, device=device, operations=operations)
+-            for _ in range(num_layers)])
++            for i in range(num_layers)])
+         self.final_layer = FinalLayer(hidden_size, time_embed_dim, video_patch_dim, audio_latents_dim,
+                                       final_norm_eps, **curve, dtype=dtype, device=device, operations=operations)
+ 
+diff --git a/comfy/model_detection.py b/comfy/model_detection.py
+index 29618dea..e914132a 100644
+--- a/comfy/model_detection.py
++++ b/comfy/model_detection.py
+@@ -399,6 +399,12 @@ def detect_unet_config(state_dict, key_prefix, metadata=None):
+         qkv = state_dict['{}blocks.0.attn.qkv_proj.weight'.format(key_prefix)]
+         dit_config["num_attention_heads"] = qkv.shape[0] // (3 * dit_config["attention_head_dim"])
+         dit_config["ffn_hidden_size"] = state_dict['{}blocks.0.mlp.fc1.weight'.format(key_prefix)].shape[0] // 2
++        tr_ffn_key = '{}token_refiner.blocks.0.mlp.fc1.weight'.format(key_prefix)
++        if tr_ffn_key in state_dict_keys:
++            dit_config["token_refiner_ffn_hidden_size"] = state_dict[tr_ffn_key].shape[0] // 2
++        block_ffns = [state_dict['{}blocks.{}.mlp.fc1.weight'.format(key_prefix, i)].shape[0] // 2 for i in range(dit_config["num_layers"])]
++        if len(set(block_ffns)) > 1:
++            dit_config["block_ffn_sizes"] = block_ffns
+         dit_config["text_dim"] = state_dict['{}condition_proj.weight'.format(key_prefix)].shape[1]
+         table_key = '{}adaln_t_table'.format(key_prefix)
+         if table_key in state_dict_keys:
