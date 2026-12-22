@@ -1,45 +1,56 @@
 # Coalgebraic Quotienting of Neural Networks
 
-Bardia Shahrestani · [Paper](paper/paper.pdf) · [Experiments](code/) · [Results](out/) · [Lean proofs](lean/CoalgebraicQuotienting.lean)
+**Bardia Shahrestani** · [Paper (PDF)](paper/paper.pdf) · [Lean proofs](lean/CoalgebraicQuotienting.lean) · [Experiments](code/README.md) · [Results](out/)
 
-Can a narrower network correct errors introduced by earlier layers? We group neurons by weighted spherical clustering, then fit the compressed layer to the original layer’s output. We compare fitting on the original network’s inputs (local refit) with fitting on inputs from the already compressed layers (student refit).
+Can a narrower network correct errors introduced by earlier layers? We group neurons using weighted spherical clustering, then fit a new output matrix to reproduce the original layer’s output. We compare two ways to choose the inputs for that fit.
+
+- **Local refit** uses inputs from the original network (the teacher).
+- **Student refit** uses inputs from the already compressed layers (the student).
 
 ## Update · December 22, 2026
 
-**Refitting can reduce accumulated error, but exact recovery depends on the student features.** The [revised paper](paper/paper.pdf) shows when a compressed layer can reproduce the teacher’s output on a calibration batch. With zero ridge, the student features must span the target rows. With positive ridge, an optimal readout cannot match a nonzero target exactly.
+**Paper.** The [revised paper](paper/paper.pdf) clarifies when refitting can recover the teacher’s output on a calibration batch. Without regularization, exact recovery is possible if and only if the student features span the target rows. With positive ridge regularization, the optimal fit cannot reproduce a nonzero target exactly.
 
-The [Lean proofs](lean/README.md) now connect the primal and dual solves to readout optimality, account for outgoing weights in the error bound, and verify the ridge penalty correction. They also establish a unique width allocation for a finite inverse-width cost model. The paper treats the hourglass shape as a hypothesis about layer sensitivity.
+**Lean verification.** All 21 declarations cited in the paper passed on Lean 4.14.0 and 4.30.0 without `sorry` placeholders. The [proofs](lean/README.md) connect the primal and dual ridge equations to readout optimality, account for outgoing weights in the error bound, and verify the ridge penalty correction. They also establish a unique width allocation under a finite inverse-width cost model. The hourglass shape remains a hypothesis about layer sensitivity.
 
-All **21 cited declarations** passed on Lean 4.14.0 and 4.30.0 without `sorry` placeholders. We also checked the [benchmark tables](paper/results.tex) against the saved runs. H3 achieved **1.43×** speedup with the same attention backend. Flux and SeedVR2 scores describe synthetic inputs before re-quantization. The GPU runs predate a fix to the first clustering iteration.
+**Benchmark scope.** We checked the [tables](paper/results.tex) against the saved runs. Flux and SeedVR2 scores come from synthetic inputs evaluated before re-quantization. The recorded GPU runs predate a fix to the first clustering iteration.
 
-## Qwen3-VL-32B
+## Selected results
 
-With **25% narrower MLPs**, student-stream refitting reduced mean per-layer calibration MLP relative L² error from 0.03333 to 0.00236 compared with local refitting. The improvement at the final output was smaller.
+### Qwen3-VL-32B
 
-![Relative error across 50 layers for magnitude pruning, local refitting and student refitting](out/fig2_qwen3vl_32b_drift.png)
+With **25% narrower MLPs**, the student refit reduced mean calibration error from 0.03333 to 0.00236 compared with the local refit. The improvement on held-out text was smaller.
 
-| [Recorded run](out/qwen3_vl_32b_results.json) | Mean layer error | Held-out hidden-state error |
-| --- | ---: | ---: |
+| Method | Calibration | Held-out text |
+| :--- | ---: | ---: |
 | Magnitude pruning | 0.53768 | 0.15379 |
 | Local refit | 0.03333 | 0.10291 |
-| Student refit | 0.00236 | 0.09940 |
+| Student refit | **0.00236** | **0.09940** |
 
-Both columns measure relative L² error against the original model. Lower is better.
+Both columns report relative L² error against the teacher. Lower is better. Calibration error averages MLP output errors across 50 layers. Held-out error measures the final hidden states.
 
-## MiniMax H3
+![Calibration error by layer on a logarithmic scale. The student refit has the lowest mean error.](out/fig2_qwen3vl_32b_drift.png)
 
-The first four blocks and the last block use the smallest width. Full width is the fallback even when it misses the 0.075 target, as happened in 17 of 50 blocks.
+[Qwen3-VL-32B results (JSON)](out/qwen3_vl_32b_results.json)
 
-![Selected feed-forward widths and late-block errors in MiniMax H3](out/fig1_asymmetric_catenoid.png)
+### MiniMax H3
+
+With SageAttention on both models, time per iteration fell from 24.05 to 16.80 seconds, a **1.43× speedup**. The earlier 1.60× figure also included a change in attention backend.
+
+The first four blocks and the final block used the smallest width. The search fell back to full width on blocks 32–48. All 17 still exceeded the 0.075 calibration error target.
+
+![Selected widths across 50 MiniMax H3 blocks and calibration errors for two candidate widths on blocks 30–48.](out/fig1_asymmetric_catenoid.png)
+
+[MiniMax H3 results (JSON)](out/minimax_h3_v3_results.json)
 
 ## Reproduce the figures
 
-Run from the repository root with Python 3. The plots use the saved JSON files and require no GPU or checkpoints.
+Run these commands from the repository root with Python 3. The scripts use the saved results, so no GPU or model checkpoints are required.
 
 ```sh
-python -m pip install numpy matplotlib
-python code/check_results.py
-python code/make_figures.py
+python3 -m pip install numpy matplotlib
+python3 code/check_results.py
+python3 code/make_figures.py
 ```
 
-[Experiment setup](code/README.md) · [LaTeX source](paper/paper.tex) · [Bibliography](paper/references.bib)
+[Verify the proofs](lean/README.md#recheck) · [Run the experiments](code/README.md) · [LaTeX source](paper/paper.tex) · [Bibliography](paper/references.bib)
