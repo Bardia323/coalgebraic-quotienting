@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """
-Coalgebraic Quotienting via Optimal Transport and Self-Healing Galerkin Pullbacks
-Section 9.1 Full Ablation Benchmark on Qwen3-4B (CausalLM, 36 layers, SwiGLU, BF16).
+Coalgebraic Quotienting with weighted clustering and Galerkin refitting
+ARC Ablation Benchmark on Qwen3-4B (CausalLM, 36 layers, SwiGLU, BF16).
 
 Compares at 25% and 50% MLP width reduction (N=9728 -> 7296 / 4864):
   1. Teacher (Uncompressed baseline)
   2. Magnitude Pruning (top-K by ||down_proj[:, i]||_2, no Galerkin pullback)
   3. Local OT + Galerkin (No Self-Healing: coupled on teacher stream X_l)
-  4. Self-Healing OT + Galerkin (Uniform width, Table 1 decoupled teacher-student streaming)
-  5. Self-Healing OT + Galerkin (Adaptive Catenoid, Appendix A variational allocation at exact same budget)
+  4. Self-Healing OT + Galerkin (Uniform width, decoupled teacher-student streaming)
+  5. Self-Healing OT + Galerkin (rounded power-law heuristic at matched total width)
 
 Author: Bardia Shahrestani
 """
@@ -162,7 +162,7 @@ def benchmark_throughput(model: nn.Module, batch_size: int = 8, seq_len: int = 2
 @torch.no_grad()
 def weighted_spherical_kmeans_gpu(X_unit: torch.Tensor, masses: torch.Tensor, K: int, n_iters: int = 25, seed: int = 42):
     """
-    Weighted spherical K-means (exact Wasserstein-2 barycenter on S^{D-1}) on GPU.
+    Weighted spherical K-means (heuristic with hard assignments) on GPU.
     X_unit: (N, D) float32 unit vectors on GPU
     masses: (N,) float32 positive weights on GPU
     Returns: centroids (K, D) unit vectors, assignments (N,) long
@@ -172,7 +172,7 @@ def weighted_spherical_kmeans_gpu(X_unit: torch.Tensor, masses: torch.Tensor, K:
     top_idx = torch.topk(masses, k=K, largest=True).indices
     C = X_unit[top_idx].clone()  # (K, D)
 
-    assign = torch.empty(N, dtype=torch.long, device=X_unit.device)
+    assign = torch.full((N,), -1, dtype=torch.long, device=X_unit.device)  # No previous assignment on pass one.
     for _ in range(n_iters):
         # Compute cosine similarity in chunks to save VRAM
         # (N, D) @ (D, K) -> (N, K), for N=9728, K=7296 -> 71M floats = 284 MB, fits easily!
@@ -187,7 +187,7 @@ def weighted_spherical_kmeans_gpu(X_unit: torch.Tensor, masses: torch.Tensor, K:
         new_C = torch.zeros_like(C)
         new_C.index_add_(0, assign, weighted_X)
         norms = new_C.norm(dim=1, keepdim=True)
-        # Keep previous centroid for any empty cluster
+        # Check for empty clusters before reseeding
         empty = (norms.squeeze(1) < 1e-12)
         if empty.any():
             # Re-seed empty clusters to highest-residual neurons
@@ -266,7 +266,7 @@ def quotient_swiglu_layer(
 
     # Unwhitened mass-weighted barycenter preserving scale in original coordinates
     # Note: linear barycenter in whitened space = linear barycenter in original space!
-    # Using mass-weighted average of original (W_g, W_u) within each OT cluster preserves exact SiLU operating point.
+    # Using mass-weighted average of original (W_g, W_u) within each OT cluster retains scale information.
     m_sum = torch.zeros(K, device=W_g.device, dtype=torch.float32)
     m_sum.index_add_(0, assign, masses)
     Wg_bar = torch.zeros(K, d, device=W_g.device, dtype=torch.float32)
@@ -330,7 +330,7 @@ def run_layer_streaming_compression(
     batch_size: int = 16,
 ):
     """
-    Exact single-GPU layer-by-layer streaming compression.
+    Single-GPU layer-by-layer streaming compression.
     Holds only ONE model on GPU; teacher stream X_l and student stream X_tilde_l live on CPU (84 MB each).
     """
     model.eval()
@@ -460,7 +460,7 @@ def compute_variational_catenoid_widths(
     step: int = 64,
 ) -> list[int]:
     """
-    Appendix A Proposition A.1 closed-form variational width profile:
+    Appendix A continuous relaxation, prior to rounding and clipping:
       K*(l) proportional to S(l)^(1 / (gamma + 1))
     Solved via scalar binary search so sum(K_l) matches target_avg_K * L exactly (multiple of 64).
     """
@@ -585,7 +585,7 @@ def main():
             gc.collect()
             torch.cuda.empty_cache()
 
-        # 3. Adaptive Variational Catenoid (exact same total MLP parameter budget!)
+        # 3. Adaptive widths at matched total width
         sens = local_sens_25 if pct == 25 else local_sens_50
         cat_widths = compute_variational_catenoid_widths(sens, target_avg_K=K_unif, N=9728, K_min=2048, gamma=1.5, step=64)
         run_name = f"self_healing_catenoid_{pct}"

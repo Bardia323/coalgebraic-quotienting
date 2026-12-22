@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """
-Coalgebraic Quotienting via Optimal Transport and Self-Healing Galerkin Pullbacks
+Coalgebraic Quotienting with weighted clustering and Galerkin refitting
 Applied to Flux-2-Klein-4B (FP8 E4M3 Flow-Matching DiT: 5 Double Blocks + 20 Single Blocks, SwiGLU).
 
 Compares Teacher vs Magnitude Pruning vs Local OT vs Self-Healing OT + Galerkin at 33.3% MLP reduction
 (N=9216 -> K=6144, mlp_ratio 3.0 -> 2.0), measuring:
   - Held-out velocity prediction relative L2 error and cosine similarity across flow-matching sigmas
-  - End-to-end 4-step DiT forward latency speedup & VRAM/disk footprint reduction
-  - Saves working FP8 safetensors checkpoint for direct ComfyUI inference.
+  - Synthetic BF16 forward-step timing before re-quantization
+  - Saves an FP8 student-fit checkpoint after evaluation.
 
 Author: Bardia Shahrestani
 """
@@ -107,7 +107,7 @@ def weighted_spherical_kmeans_gpu(X_unit: torch.Tensor, masses: torch.Tensor, K:
     N, D = X_unit.shape
     top_idx = torch.topk(masses, k=K, largest=True).indices
     C = X_unit[top_idx].clone()
-    assign = torch.empty(N, dtype=torch.long, device=X_unit.device)
+    assign = torch.full((N,), -1, dtype=torch.long, device=X_unit.device)  # No previous assignment on pass one.
     for _ in range(n_iters):
         sims = X_unit @ C.T
         new_assign = sims.argmax(dim=1)

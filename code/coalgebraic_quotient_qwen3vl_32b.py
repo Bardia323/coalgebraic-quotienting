@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """
-Coalgebraic Quotienting via Optimal Transport and Self-Healing Galerkin Pullbacks
+Coalgebraic Quotienting with weighted clustering and Galerkin refitting
 Layer-Streaming 32B-Scale Validation on Qwen3-VL-32B (NVFP4, 50 layers, d=5120, N=25600, SwiGLU).
 
-Runs on a single 16 GB RTX 4080 by streaming 1 layer at a time (<2.5 GB peak VRAM):
+Runs on a single 16 GB RTX 4080 by streaming 1 layer at a time:
   - Dequantizes NVFP4 + AWQ pre_quant_scale layer-by-layer via comfy_kitchen
   - Evaluates Magnitude Pruning vs Local OT vs Self-Healing OT + Galerkin at -25% MLP width (25600 -> 19200)
-  - Measures per-layer rel_L2 across depth (verifying Asymmetric Catenoid sensitivity at 32B scale)
-  - Measures final hidden-state cosine similarity & rel_L2 vs uncompressed 32B Teacher (exact conditioning fidelity).
+  - Measures per-layer rel_L2 across depth on calibration data
+  - Measures final hidden-state cosine similarity & rel_L2 vs uncompressed 32B Teacher on held-out text.
 
 Author: Bardia Shahrestani
 """
@@ -125,8 +125,8 @@ def weighted_spherical_kmeans_gpu(X_unit: torch.Tensor, masses: torch.Tensor, K:
     N, dim = X_unit.shape
     top_idx = torch.topk(masses, k=K, largest=True).indices
     C = X_unit[top_idx].clone()
-    assign = torch.empty(N, dtype=torch.long, device=X_unit.device)
-    # Chunked matmul for N=25600, K=19200 so VRAM stays <1.5 GB
+    assign = torch.full((N,), -1, dtype=torch.long, device=X_unit.device)  # No previous assignment on pass one.
+    # Chunked matmul for N=25600, K=19200
     chunk = 4096
     for _ in range(n_iters):
         new_assign = torch.empty(N, dtype=torch.long, device=X_unit.device)
@@ -369,7 +369,7 @@ def main():
                 f"self_heal={students['self_healing']['layer_l2'][-1]:.4f}"
             )
 
-    # Final held-out hidden state fidelity (exact conditioning output for MiniMax H3!)
+    # Final held-out hidden state fidelity
     ev_ref = eval_t.float()
     for m in ["magnitude", "local_ot", "self_healing"]:
         st = students[m]

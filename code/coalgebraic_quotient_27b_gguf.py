@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-Coalgebraic Quotienting via Optimal Transport and Self-Healing Galerkin Pullbacks
-65-Layer SwiGLU Quotienting Benchmark on a 27B Qwen3.5-Architecture Hybrid Decoder LLM (GGUF IQ2-IQ4).
+Coalgebraic Quotienting with weighted clustering and Galerkin refitting
+Sampled SwiGLU Quotienting Benchmark on a 27B Qwen3.5-Architecture Hybrid Decoder LLM (GGUF IQ2-IQ4).
 
 Streams 1 block at a time directly from GGUF via gguf.quants.dequantize (<2 GB peak VRAM on RTX 4080):
   - Evaluates Magnitude Pruning vs Whitened OT + Galerkin Pullback at -25% MLP width (17408 -> 13056)
-    across all 65 SwiGLU blocks (dequantized from mixed IQ2_XS / IQ3_S / IQ4_XS quantization)
+    across 14 of 65 blocks using synthetic calibration and evaluation inputs
   - Measures held-out functional rel_L2 & cosine similarity on disjoint probe tokens + MLP compute speedup.
 
 Author: Bardia Shahrestani
@@ -39,7 +39,7 @@ def weighted_spherical_kmeans_gpu(X_unit: torch.Tensor, masses: torch.Tensor, K:
     N, _ = X_unit.shape
     top_idx = torch.topk(masses, k=K, largest=True).indices
     C = X_unit[top_idx].clone()
-    assign = torch.empty(N, dtype=torch.long, device=X_unit.device)
+    assign = torch.full((N,), -1, dtype=torch.long, device=X_unit.device)  # No previous assignment on pass one.
     chunk = 4096
     for _ in range(n_iters):
         new_assign = torch.empty(N, dtype=torch.long, device=X_unit.device)
@@ -90,7 +90,7 @@ def eval_layer_pair(W_g, W_u, W_out, X_cal, X_val, K: int, alpha: float = 1e-3):
     mag_rel = (yh_mag - Y_val).norm().item() / y_val_norm
     mag_cos = F.cosine_similarity(yh_mag, Y_val, dim=-1).mean().item()
 
-    # 2. Whitened OT + Galerkin Pullback (dual Woodbury form since T=6144 < K=13056)
+    # 2. Whitened OT + Galerkin Pullback (dual Woodbury form since T=8192 < K=13056)
     Xc = X_cal.double()
     Sigma = (Xc.T @ Xc) / T
     eps = 1e-5 * (torch.trace(Sigma) / d).clamp_min(1e-8)
@@ -143,7 +143,7 @@ def main():
     reader = gguf.GGUFReader(GGUF_PATH)
     tensors = {t.name: t for t in reader.tensors}
 
-    # Realistic LLM hidden-state manifold (power-law spectrum, effective rank ~128 in R^5120)
+    # Synthetic probe distribution (power-law spectrum, effective rank ~128 in R^5120)
     gen = torch.Generator(device="cpu").manual_seed(42)
     U_basis = torch.randn((D, 256), generator=gen) / math.sqrt(256)
     decay = torch.tensor([1.0 / ((i + 1) ** 0.75) for i in range(256)])
@@ -180,7 +180,7 @@ def main():
     del xb, wg_t, wu_t, wd_t, wg_s, wu_s, wd_s
     torch.cuda.empty_cache()
 
-    # Evaluate across 13 evenly spaced layers covering full depth 0..64 (0, 5, 10, ..., 60, 64)
+    # Evaluate across 14 sampled layers covering full depth 0..64 (0, 5, 10, ..., 60, 64)
     layer_indices = list(range(0, 65, 5)) + [64]
     layer_indices = sorted(set(layer_indices))
     per_layer = {}

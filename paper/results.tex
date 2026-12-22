@@ -1,0 +1,30 @@
+\begin{table}[htbp]\centering\small
+\caption{Qwen3-4B. Lower perplexity (PPL) and higher accuracy (\%) are better. For SVD, $K$ sets a rank budget only.}
+\label{tab:qwen}
+\resizebox{\textwidth}{!}{\begin{tabular}{lrrrrrrrrr}
+\toprule Method & $K$ & PPL & PIQA & HellaSwag & WinoGrande & ARC-E & ARC-C & BoolQ & Mean \\
+\midrule
+Teacher & 9728 & 15.230 & 77.6 & 53.6 & 61.2 & 71.6 & 47.6 & 81.6 & 65.53 \\
+\midrule
+Structured Wanda & 7296 & 18.347 & 72.4 & 50.0 & 65.6 & 51.6 & 37.6 & 65.6 & 57.13 \\
+FLAP variant & 7296 & 18.128 & 70.8 & 50.4 & 64.0 & 55.6 & 39.6 & 72.8 & 58.87 \\
+Whitened SVD & 7296 & 24.334 & 70.0 & 48.0 & 58.0 & 51.2 & 34.4 & 69.6 & 55.20 \\
+Local refit & 7296 & 18.001 & 74.0 & 50.8 & 62.4 & 62.0 & 37.2 & 77.6 & 60.67 \\
+Student refit & 7296 & 20.028 & 69.2 & 46.8 & 57.2 & 53.6 & 31.2 & 71.6 & 54.93 \\
+\midrule
+Structured Wanda & 4864 & 28.086 & 58.8 & 44.0 & 56.4 & 39.6 & 24.8 & 62.8 & 47.73 \\
+FLAP variant & 4864 & 26.347 & 59.2 & 45.2 & 58.4 & 38.8 & 24.4 & 43.2 & 44.87 \\
+Whitened SVD & 4864 & 75.177 & 50.0 & 36.0 & 52.8 & 36.8 & 24.4 & 42.8 & 40.47 \\
+Local refit & 4864 & 23.831 & 59.2 & 43.2 & 55.2 & 38.8 & 26.4 & 67.2 & 48.33 \\
+Student refit & 4864 & 38.258 & 56.0 & 36.0 & 56.0 & 37.2 & 19.6 & 47.2 & 42.00 \\
+\bottomrule\end{tabular}}\end{table}
+\begin{table}[htbp]\centering\small
+\caption{Separate fidelity probes. Each pair gives cosine similarity and relative error. Speed is the local refit forward-step ratio for synthetic DiT timing inputs.}
+\label{tab:probes}
+\resizebox{\textwidth}{!}{\begin{tabular}{lcccc}
+\toprule Model & Magnitude & Local refit & Student refit & Step speedup \\
+\midrule
+Qwen3-VL-32B & 0.82206 / 0.15379 & 0.88100 / 0.10291 & 0.88287 / 0.09940 & --- \\
+Flux 2 Klein & 0.50042 / 1.52803 & 0.95030 / 0.30508 & 0.93392 / 0.35387 & 1.20$\times$ \\
+SeedVR2 & 0.93711 / 0.43734 & 0.99939 / 0.03495 & 0.99918 / 0.04053 & 1.23$\times$ \\
+\bottomrule\end{tabular}}\end{table}

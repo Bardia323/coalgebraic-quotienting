@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-Standard SOTA LLM Structural Compression Benchmark on Qwen3-4B (36 layers, SwiGLU, BF16):
-  - Calibration: 65,536 tokens (256 x 256) from WikiText-2 train (T/K >= 9.0 at -25%, 13.5 at -50%)
-  - Standard Perplexity: Full WikiText-2 test split, non-overlapping seqlen=2048 (SparseGPT/Wanda/SliceGPT/FLAP protocol)
-  - Standard 6-Task Zero-Shot lm-eval Suite: PIQA, HellaSwag, WinoGrande, ARC-Easy, ARC-Challenge, BoolQ + 6-task Avg
-  - Head-to-Head Methods at -25% (K=7296, 1.19x) and -50% (K=4864, 1.44x) MLP width:
+Local LLM compression comparison on Qwen3-4B (36 layers, SwiGLU, BF16):
+  - Calibration: 65,536 tokens (256 x 256) from WikiText-2 train (T/K approximately 9.0 at -25%, 13.5 at -50%)
+  - Perplexity on complete 2048-token chunks of filtered WikiText-2 test text
+  - Custom 6-task zero-shot evaluator: PIQA, HellaSwag, WinoGrande, ARC-Easy, ARC-Challenge, BoolQ + 6-task Avg
+  - Nominal budgets K=7296 and K=4864. SVD retains dense shapes:
       1. Teacher (0%)
       2. Structured Wanda (Sun et al., ICLR 2024)
       3. FLAP (An et al., AAAI 2024): Fluctuation-metric pruning + closed-form bias compensation
@@ -135,7 +135,7 @@ def load_six_zero_shot_tasks(n_per_task: int = 250):
 
 @torch.no_grad()
 def evaluate_wikitext2_ppl(model: nn.Module, eval_ids: torch.Tensor) -> float:
-    """Exact standard WikiText-2 test PPL (non-overlapping 2048-token chunks)."""
+    """Filtered WikiText-2 test PPL (non-overlapping 2048-token chunks)."""
     model.eval()
     total_nll = 0.0
     total_tok = 0
@@ -151,7 +151,7 @@ def evaluate_wikitext2_ppl(model: nn.Module, eval_ids: torch.Tensor) -> float:
 
 @torch.no_grad()
 def evaluate_zero_shot_tasks(model: nn.Module, tokenizer, tasks: dict) -> dict:
-    """Standard zero-shot length-normalized log-likelihood evaluation across all 6 lm-eval tasks."""
+    """Custom mean log-likelihood scoring on six task subsets."""
     model.eval()
     scores = {}
     for tname, items in tasks.items():
@@ -397,7 +397,7 @@ def compress_qwen3_streaming(
 
 def main():
     torch.manual_seed(SEED)
-    print("Loading tokenizer, WikiText-2, and 6 standard lm-eval tasks...")
+    print("Loading tokenizer, WikiText-2, and 6 task subsets...")
     tokenizer = AutoTokenizer.from_pretrained(TOKENIZER_DIR, local_files_only=True)
     calib_ids, eval_ids = load_wikitext2_data(tokenizer, n_calib_seq=256, calib_len=256, eval_len=2048)
     tasks = load_six_zero_shot_tasks(n_per_task=250)

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
 Head-to-head training-free structural compression baselines on Qwen3-4B (36 layers, SwiGLU, BF16)
-at exact same -25% (K=7296) and -50% (K=4864) MLP width reduction as Coalgebraic Quotienting:
+at nominal K=7296 and K=4864 budgets:
   1. Structured Wanda (Sun et al., ICLR 2024): top-K neurons by RMS(A_i) * ||W_down[:, i]||_2
-  2. OT Weight-Space Merging (No Galerkin): whitened OT barycenter + linear transport folding of W_down
-  3. Data-Whitened Low-Rank SVD (ASVD/SliceGPT-style): rank-r whitened SVD of W_down matching exact MLP budget
+  2. OT Weight-Space Merging (No Galerkin): weighted clustering + linear transport folding of W_down
+  3. Data-Whitened Low-Rank SVD (ASVD/SliceGPT-style): rank-r whitened SVD of W_down using a nominal rank budget
 
 Evaluated on the exact same held-out ARC-Challenge val PPL and ARC-Easy test 200-Q accuracy.
 Author: Bardia Shahrestani
@@ -102,7 +102,7 @@ def run_baseline(model: Qwen3ForCausalLM, calib_ids: torch.Tensor, K: int, metho
             replace_mlp(layer, Wg_b, Wu_b, Wout_b)
 
         elif method == "ot_linear_merge":
-            # Whitened OT barycenter + linear weight-space folding of W_down (NO Galerkin pullback!)
+            # Weighted clustering + linear weight-space folding of W_down (NO Galerkin pullback!)
             Xc = X_post_t.double()
             Sigma = (Xc.T @ Xc) / T
             Sigma.diagonal().add_(1e-5 * (torch.trace(Sigma) / d).clamp_min(1e-8))
@@ -148,7 +148,7 @@ def run_baseline(model: Qwen3ForCausalLM, calib_ids: torch.Tensor, K: int, metho
             Wg_lr = factor_in(W_g)
             Wu_lr = factor_in(W_u)
 
-            # Whitened SVD of W_down using post-activation covariance (exact ASVD on down_proj)
+            # Whitened SVD of W_down using post-activation covariance
             # Use diagonal RMS whitening S_a = diag(act_rms) for tractable N x d SVD
             U, S, Vh = torch.linalg.svd(W_out * act_rms.unsqueeze(0), full_matrices=False)
             Wout_lr = (U[:, :r] * S[:r].unsqueeze(0)) @ (Vh[:r, :] / act_rms.clamp_min(1e-8).unsqueeze(0))

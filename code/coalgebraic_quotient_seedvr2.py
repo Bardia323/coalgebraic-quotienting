@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """
-Coalgebraic Quotienting via Optimal Transport and Self-Healing Galerkin Pullbacks
+Coalgebraic Quotienting with weighted clustering and Galerkin refitting
 Applied to SeedVR2-3B (32-block Video Upscaler DiT, SwiGLU, int8_tensorwise + convrot_groupsize=256).
 
 Compares Teacher vs Magnitude Pruning vs Local OT vs Self-Healing OT + Galerkin at -33.3% MLP width
 (N=6912 -> K=4608, exact multiple of 256 for convrot_groupsize=256) across all 32 blocks (both vid/txt
 and shared all streams), measuring:
   - Per-layer & end-to-end velocity relative L2 error and cosine similarity
-  - End-to-end SeedVR2-3B DiT step latency speedup & disk footprint reduction
-  - Re-quantizes back to int8_tensorwise + convrot and saves deployable checkpoint.
+  - Synthetic BF16 forward-step timing before re-quantization
+  - Re-quantizes back to int8_tensorwise + convrot and saves the student-fit checkpoint.
 
 Author: Bardia Shahrestani
 """
@@ -95,7 +95,7 @@ def weighted_spherical_kmeans_gpu(X_unit: torch.Tensor, masses: torch.Tensor, K:
     N, dim = X_unit.shape
     top_idx = torch.topk(masses, k=K, largest=True).indices
     C = X_unit[top_idx].clone()
-    assign = torch.empty(N, dtype=torch.long, device=X_unit.device)
+    assign = torch.full((N,), -1, dtype=torch.long, device=X_unit.device)  # No previous assignment on pass one.
     for _ in range(n_iters):
         sims = X_unit @ C.T
         new_assign = sims.argmax(dim=1)

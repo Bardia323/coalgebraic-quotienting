@@ -1,13 +1,7 @@
 #!/usr/bin/env python3
-"""
-Coalgebraic Quotienting of MiniMax H3 v3 — Section 6.3 Adaptive Sequential Binary Search.
-
-Enforces a strict per-layer functional distortion ceiling (MAX_REL_L2 = 0.075) across all 50 DiT blocks
-using real multi-modal (video + audio + Qwen3-VL text) calibration trajectories and Table 1
-Self-Healing Optimal Transport + Galerkin Pullbacks, with 8-step Turbo LoRA baked into every layer.
-
-Sensitive late layers automatically step up to wider widths (or full 14336 with Turbo baked in),
-while redundant early/mid layers compress aggressively — guaranteeing crisp convergence AND speedup.
+"""MiniMax H3 v3. Probe narrower widths against a calibration error target.
+Full width skips the refit and is accepted even when it exceeds that target.
+The calibration inputs use a repeated encoded image, noise and text conditioning.
 """
 
 import gc
@@ -47,7 +41,7 @@ KMEANS_ITERS = 10
 
 # Candidate widths (all multiples of 256 for W6A8 convrot_groupsize=256)
 CANDIDATE_WIDTHS = [10240, 11264, 12288, 13312, 14336]
-MAX_REL_L2 = 0.075  # Strict per-layer distortion ceiling (5x tighter than v2's 0.37!)
+MAX_REL_L2 = 0.075  # Target for compressed candidates
 
 
 def dequant_w6a8(sf, prefix: str, device=DEVICE) -> torch.Tensor:
@@ -233,7 +227,7 @@ def evaluate_candidate_width(
         W_bar_up = torch.linalg.solve_triangular(L_f64.T, u_u.double().T, upper=True).T.float()
         del u_g, u_u
 
-        # Decoupled Self-Healing Streaming (Table 1 Step 4)
+        # Decoupled Self-Healing Streaming
         C_AAbar = torch.zeros((FFN_ORIG, K), dtype=torch.float64, device=DEVICE)
         C_AbarAbar = torch.zeros((K, K), dtype=torch.float64, device=DEVICE)
         W_bg_bf = W_bar_gate.to(torch.bfloat16)
@@ -253,7 +247,7 @@ def evaluate_candidate_width(
                 C_AAbar.addmm_(A_t.T, A_s, beta=1.0, alpha=w_snr)
                 C_AbarAbar.addmm_(A_s.T, A_s, beta=1.0, alpha=w_snr)
 
-        # Closed-Form Galerkin Pullback (Table 1 Step 5)
+        # Closed-Form Galerkin Pullback
         lam = ALPHA_RIDGE * (torch.trace(C_AbarAbar).item() / K)
         C_AbarAbar.diagonal().add_(lam)
         L_gram = torch.linalg.cholesky(C_AbarAbar)
@@ -448,7 +442,7 @@ def main():
         w_hat = w_joint / s_i.unsqueeze(1)
         del w_joint, W_gate, W_up, L_f32
 
-        # Section 6.3 Adaptive Sequential Binary Search over CANDIDATE_WIDTHS
+        # Adaptive Sequential Binary Search over CANDIDATE_WIDTHS
         lo, hi = 0, len(CANDIDATE_WIDTHS) - 1
         best = None
         probes = []
@@ -474,7 +468,7 @@ def main():
         out_tensors[f"{bp}.mlp.fc1.weight"], out_tensors[f"{bp}.mlp.fc1.weight_s_rel"], out_tensors[f"{bp}.mlp.fc1.weight_s_channel"] = q_fc1
         out_tensors[f"{bp}.mlp.fc2.weight"], out_tensors[f"{bp}.mlp.fc2.weight_s_rel"], out_tensors[f"{bp}.mlp.fc2.weight_s_channel"] = q_fc2
 
-        # Advance teacher and student streams (Table 1 Step 6)
+        # Advance teacher and student streams
         for idx_s in range(len(U_teacher_list)):
             gm = gate_mlp_list[idx_s].to(DEVICE)
             mod_segs = move_mod_segments(mod_segs_list[idx_s], DEVICE)
