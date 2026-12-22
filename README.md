@@ -4,18 +4,13 @@ Bardia Shahrestani · [Paper](paper/paper.pdf) · [Experiments](code/) · [Resul
 
 Can a narrower network correct errors introduced by earlier layers? We group neurons by weighted spherical clustering, then fit the compressed layer to the original layer’s output. We compare fitting on the original network’s inputs (local refit) with fitting on inputs from the already compressed layers (student refit).
 
-## What changed in the [December 22 revision](https://github.com/Bardia323/coalgebraic-quotienting/commit/06850d6)
+## Update · December 22, 2026
 
-| Topic | Paper correction | What Lean now proves |
-| --- | --- | --- |
-| Transport | Similar incoming weights alone cannot bound vector output error. The clustering algorithm is a heuristic. | The new bounds account for outgoing weights and activation differences on the calibration batch. |
-| Ridge refitting | The paper separates reconstruction error from the regularization penalty in the sensitivity calculation. | The closed-form, primal and dual solutions satisfy the normal equations under the stated assumptions. These imply global optimality for fixed features and uniqueness with positive ridge. Lean also verifies the penalty correction. |
-| Self-healing | The paper withdraws the claim that refitting automatically cancels accumulated drift. | At zero ridge, exact recovery is possible precisely when the student features can represent the target. With positive ridge, an optimal fit cannot reproduce a nonzero target exactly. The propagation bound now starts from explicit assumptions about whole blocks. |
-| Width allocation | The paper treats the hourglass shape as a consequence of a hypothesized sensitivity curve. | For finitely many layers with positive real widths and inverse-width costs, Lean proves constrained optimality and uniqueness. The continuous extension and discrete search remain outside the proof. |
+**Refitting can reduce accumulated error, but exact recovery depends on the student features.** The [revised paper](paper/paper.pdf) shows when a compressed layer can reproduce the teacher’s output on a calibration batch. With zero ridge, the student features must span the target rows. With positive ridge, an optimal readout cannot match a nonzero target exactly.
 
-**Experimental corrections.** The tables now come from the saved [results](out/). The H3 speedup is 1.43× with SageAttention on both sides. The earlier 1.60× comparison also changed the attention backend. Flux and SeedVR2 scores use synthetic inputs before re-quantization. We corrected the first clustering comparison to avoid reading uninitialized assignments. The recorded GPU runs predate that fix.
+The [Lean proofs](lean/README.md) now connect the primal and dual solves to readout optimality, account for outgoing weights in the error bound, and verify the ridge penalty correction. They also establish a unique width allocation for a finite inverse-width cost model. The paper treats the hourglass shape as a hypothesis about layer sensitivity.
 
-**Verification.** All 21 declarations cited in the paper passed on Lean 4.14.0 and 4.30.0 with no `sorry` placeholders. The [proof guide](lean/README.md) maps each claim to its assumptions and gives commands to rerun the checks. Benchmark results are empirical.
+All **21 cited declarations** passed on Lean 4.14.0 and 4.30.0 without `sorry` placeholders. We also checked the [benchmark tables](paper/results.tex) against the saved runs. H3 achieved **1.43×** speedup with the same attention backend. Flux and SeedVR2 scores describe synthetic inputs before re-quantization. The GPU runs predate a fix to the first clustering iteration.
 
 ## Qwen3-VL-32B
 
