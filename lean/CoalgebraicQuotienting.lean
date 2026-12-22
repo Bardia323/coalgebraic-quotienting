@@ -3,19 +3,20 @@
   and Self-Healing Galerkin Pullbacks — Machine-Checked Lean 4 Formalization
 
   Author: Bardia Shahrestani
+  Acknowledgment: AI coding tools (Gemini) were used to assist with Lean 4 formalization.
   Toolchain: Lean 4.14.0 (self-contained, zero external dependencies, zero `sorry`)
 
-  Formalizes and machine-checks the five core mathematical pillars of the paper:
+  Formalizes and machine-checks the core algebraic pillars of the paper:
     1. Whitened Metric Isometry (Section 4.1)
-    2. FinStoch Kantorovich–Rubinstein Functional Distortion Bound (Proposition 4.1)
-    3. Galerkin Pullback Global Optimality & Uniqueness in Hilbert Space (Section 5)
-    4. Lawvere-Enriched Lax Functor Compositional Drift & Self-Healing Reset (Section 6)
-    5. Variational Asymmetric Catenoid Optimality (Appendix A, Proposition A.1)
+    2. FinStoch Kantorovich–Rubinstein Scalar Functional Distortion Bound (Proposition 4.1)
+    3. Galerkin Pullback Global Optimality & Strict Uniqueness in Hilbert Space (Section 5)
+    4. Lawvere-Enriched Lax Functor Compositional Drift & Decoupled Reset Corollary (Section 6)
+    5. Algebraic Optimality & Equality Characterization of the γ = 1 Catenoid Stationary Point (Appendix A)
 -/
 
 namespace CoalgebraicQuotienting
 
-/-- Minimal ordered commutative ring interface (satisfied by ℝ and ℚ). -/
+/-- Minimal ordered integral domain interface (satisfied by ℝ and ℚ). -/
 class OrderedCommRing (R : Type u) where
   zero : R
   one : R
@@ -34,9 +35,11 @@ class OrderedCommRing (R : Type u) where
   left_distrib : ∀ a b c, mul a (add b c) = add (mul a b) (mul a c)
   le_refl : ∀ a, le a a
   le_trans : ∀ {a b c}, le a b → le b c → le a c
+  le_antisymm : ∀ {a b}, le a b → le b a → a = b
   add_le_add : ∀ {a b c d}, le a b → le c d → le (add a c) (add b d)
   mul_le_mul_of_nonneg_left : ∀ {a b c}, le zero c → le a b → le (mul c a) (mul c b)
   sq_nonneg : ∀ a, le zero (mul a a)
+  mul_eq_zero : ∀ {a b}, mul a b = zero → a = zero ∨ b = zero
   abs_nonneg : ∀ a, le zero (abs a)
   abs_add_le : ∀ a b, le (abs (add a b)) (add (abs a) (abs b))
   abs_mul : ∀ a b, abs (mul a b) = mul (abs a) (abs b)
@@ -109,6 +112,26 @@ theorem neg_add (a b : R) : ⊖ (a ⊞ b) = (⊖ a) ⊞ (⊖ b) := by
         rw [OrderedCommRing.add_comm (⊖ (a ⊞ b)), OrderedCommRing.add_neg_cancel]
     _ = (⊖ a) ⊞ (⊖ b) := OrderedCommRing.zero_add _
 
+theorem add_left_cancel {a b c : R} (h : a ⊞ b = a ⊞ c) : b = c := by
+  calc b = 𝟎 ⊞ b := (OrderedCommRing.zero_add b).symm
+    _ = ((⊖ a) ⊞ a) ⊞ b := by rw [OrderedCommRing.add_comm (⊖ a) a, OrderedCommRing.add_neg_cancel]
+    _ = (⊖ a) ⊞ (a ⊞ b) := OrderedCommRing.add_assoc _ _ _
+    _ = (⊖ a) ⊞ (a ⊞ c) := by rw [h]
+    _ = ((⊖ a) ⊞ a) ⊞ c := (OrderedCommRing.add_assoc _ _ _).symm
+    _ = 𝟎 ⊞ c := by rw [OrderedCommRing.add_comm (⊖ a) a, OrderedCommRing.add_neg_cancel]
+    _ = c := OrderedCommRing.zero_add c
+
+theorem sub_eq_zero {a b : R} (h : a ⊟ b = 𝟎) : a = b := by
+  dsimp only [sub] at h
+  calc a = a ⊞ 𝟎 := (add_zero a).symm
+    _ = a ⊞ ((⊖ b) ⊞ b) := by rw [OrderedCommRing.add_comm (⊖ b) b, OrderedCommRing.add_neg_cancel]
+    _ = (a ⊞ (⊖ b)) ⊞ b := (OrderedCommRing.add_assoc _ _ _).symm
+    _ = 𝟎 ⊞ b := by rw [h]
+    _ = b := OrderedCommRing.zero_add b
+
+theorem sq_eq_zero {a : R} (h : a ⊠ a = 𝟎) : a = 𝟎 := by
+  rcases OrderedCommRing.mul_eq_zero h with h1 | h1 <;> exact h1
+
 theorem mul_nonneg {a b : R} (ha : 𝟎 ≼ a) (hb : 𝟎 ≼ b) : 𝟎 ≼ a ⊠ b := by
   have h := OrderedCommRing.mul_le_mul_of_nonneg_left ha hb
   rw [mul_zero] at h
@@ -123,6 +146,17 @@ theorem le_add_of_nonneg_right {a b : R} (hb : 𝟎 ≼ b) : a ≼ a ⊞ b := by
   have h := OrderedCommRing.add_le_add (OrderedCommRing.le_refl a) hb
   rw [add_zero] at h
   exact h
+
+theorem add_eq_zero_right_of_nonneg {a b : R} (ha : 𝟎 ≼ a) (hb : 𝟎 ≼ b) (hab : a ⊞ b = 𝟎) : b = 𝟎 := by
+  have hle : b ≼ 𝟎 := by
+    have h1 : 𝟎 ⊞ b ≼ a ⊞ b := OrderedCommRing.add_le_add ha (OrderedCommRing.le_refl b)
+    rw [OrderedCommRing.zero_add, hab] at h1
+    exact h1
+  exact OrderedCommRing.le_antisymm hle hb
+
+theorem add_eq_zero_left_of_nonneg {a b : R} (ha : 𝟎 ≼ a) (hb : 𝟎 ≼ b) (hab : a ⊞ b = 𝟎) : a = 𝟎 := by
+  rw [OrderedCommRing.add_comm] at hab
+  exact add_eq_zero_right_of_nonneg hb ha hab
 
 /-! ### Finite Sums over `Fin n` -/
 
@@ -213,6 +247,20 @@ theorem finSum_nonneg {n : Nat} {f : Fin n → R} (h : ∀ i, 𝟎 ≼ f i) :
   rw [← finSum_zero n]
   exact finSum_le_finSum h
 
+theorem finSum_eq_zero_of_nonneg {n : Nat} {f : Fin n → R}
+    (hnonneg : ∀ i, 𝟎 ≼ f i) (hsum : finSum n f = 𝟎) : ∀ i, f i = 𝟎 := by
+  induction n with
+  | zero => intro i; exact Fin.elim0 i
+  | succ n ih =>
+    simp only [finSum] at hsum
+    have hpre_nn : 𝟎 ≼ finSum n (fun i => f i.castSucc) :=
+      finSum_nonneg (fun i => hnonneg i.castSucc)
+    have hlast_nn : 𝟎 ≼ f (Fin.last n) := hnonneg (Fin.last n)
+    have hpre_z := add_eq_zero_left_of_nonneg hpre_nn hlast_nn hsum
+    have hlast_z := add_eq_zero_right_of_nonneg hpre_nn hlast_nn hsum
+    intro i
+    exact Fin.lastCases hlast_z (fun j => ih (fun k => hnonneg k.castSucc) hpre_z j) i
+
 theorem abs_finSum_le (n : Nat) (f : Fin n → R) :
     absR (finSum n f) ≼ finSum n (fun i => absR (f i)) := by
   induction n with
@@ -264,8 +312,9 @@ theorem whitened_metric_isometry
           exact (finSum_mul_left d (δ r ⊠ X b r) _).symm
 
 /-! ===========================================================================
-    THEOREM 2: KANTOROVICH–RUBINSTEIN / W₁ FUNCTIONAL DISTORTION BOUND
-    (Proposition 4.1, FinStoch Transport Plan T ∈ Π(μ, ν))
+    THEOREM 2: KANTOROVICH–RUBINSTEIN / W₁ SCALAR FUNCTIONAL DISTORTION BOUND
+    (Proposition 4.1 core step: non-negative forward-backward masses m_i, m̄_k ≥ 0
+     coupled by a FinStoch transport plan T ∈ Π(μ, ν))
     =========================================================================== -/
 
 theorem kantorovich_rubinstein_functional_bound
@@ -280,7 +329,6 @@ theorem kantorovich_rubinstein_functional_bound
     (z : Fin N → R) (z_bar : Fin K → R) :
     absR (finSum N (fun i => m i ⊠ σ (z i)) ⊟ finSum K (fun k => m_bar k ⊠ σ (z_bar k))) ≼
     L_σ ⊠ finSum K (fun k => finSum N (fun i => T k i ⊠ absR (z i ⊟ z_bar k))) := by
-  -- Step 1: Rewrite difference using FinStoch marginal coupling T
   have hDiff :
       finSum N (fun i => m i ⊠ σ (z i)) ⊟ finSum K (fun k => m_bar k ⊠ σ (z_bar k)) =
       finSum K (fun k => finSum N (fun i => T k i ⊠ (σ (z i) ⊟ σ (z_bar k)))) := by
@@ -303,7 +351,6 @@ theorem kantorovich_rubinstein_functional_bound
     simp only [sub]
     rw [OrderedCommRing.left_distrib, mul_neg]
   rw [hDiff]
-  -- Step 2: Apply triangle inequality + Lipschitz bound term-by-term
   have hTri :
       absR (finSum K (fun k => finSum N (fun i => T k i ⊠ (σ (z i) ⊟ σ (z_bar k))))) ≼
       finSum K (fun k => finSum N (fun i => absR (T k i ⊠ (σ (z i) ⊟ σ (z_bar k))))) := by
@@ -321,9 +368,10 @@ theorem kantorovich_rubinstein_functional_bound
   exact hstep
 
 /-! ===========================================================================
-    THEOREM 3: GALERKIN PULLBACK GLOBAL OPTIMALITY IN HILBERT SPACE (Section 5)
+    THEOREM 3: GALERKIN PULLBACK GLOBAL OPTIMALITY & STRICT UNIQUENESS (Section 5)
     Exact Pythagorean identity:
       J(W_bar + Δ) = J(W_bar) + ‖Δ A_bar‖_F² + λ ‖Δ‖_F² ≥ J(W_bar)
+    and for λ > 0, J(W_bar + Δ) = J(W_bar) → Δ = 0.
     =========================================================================== -/
 
 def frobSq (m n : Nat) (M : Fin m → Fin n → R) : R :=
@@ -336,6 +384,14 @@ theorem frobSq_nonneg (m n : Nat) (M : Fin m → Fin n → R) : 𝟎 ≼ frobSq 
   apply finSum_nonneg; intro i
   apply finSum_nonneg; intro j
   exact OrderedCommRing.sq_nonneg (M i j)
+
+theorem frobSq_eq_zero {m n : Nat} {M : Fin m → Fin n → R} (h : frobSq m n M = 𝟎) :
+    ∀ i j, M i j = 𝟎 := by
+  have hrow := finSum_eq_zero_of_nonneg
+    (fun i => finSum_nonneg (fun j => OrderedCommRing.sq_nonneg (M i j))) h
+  intro i j
+  have hcol := finSum_eq_zero_of_nonneg (fun k => OrderedCommRing.sq_nonneg (M i k)) (hrow i) j
+  exact sq_eq_zero hcol
 
 theorem frobSq_add (m n : Nat) (U V : Fin m → Fin n → R) :
     frobSq m n (fun i j => U i j ⊞ V i j) =
@@ -390,7 +446,6 @@ theorem galerkin_pullback_global_optimality
     (A_bar : Fin K → Fin B → R) (Y : Fin d_out → Fin B → R)
     (lam : R) (hlam : 𝟎 ≼ lam)
     (W_bar Δ : Fin d_out → Fin K → R)
-    -- Normal equation: ⟨W_bar A_bar - Y, Δ A_bar⟩_F + λ ⟨W_bar, Δ⟩_F = 0
     (hNormal :
       frobInner d_out B (fun i b => matMul d_out K B W_bar A_bar i b ⊟ Y i b) (matMul d_out K B Δ A_bar) ⊞
       (lam ⊠ frobInner d_out K W_bar Δ) = 𝟎) :
@@ -450,9 +505,30 @@ theorem galerkin_pullback_global_optimality
   rw [hPyth]
   exact le_add_of_nonneg_right (add_nonneg (frobSq_nonneg d_out B D0) (mul_nonneg hlam (frobSq_nonneg d_out K Δ)))
 
+theorem galerkin_pullback_uniqueness
+    (d_out K B : Nat)
+    (A_bar : Fin K → Fin B → R) (Y : Fin d_out → Fin B → R)
+    (lam : R) (hlam : 𝟎 ≼ lam) (hlam_ne : lam ≠ 𝟎)
+    (W_bar Δ : Fin d_out → Fin K → R)
+    (hNormal :
+      frobInner d_out B (fun i b => matMul d_out K B W_bar A_bar i b ⊟ Y i b) (matMul d_out K B Δ A_bar) ⊞
+      (lam ⊠ frobInner d_out K W_bar Δ) = 𝟎)
+    (hEq : galerkinObj d_out K B A_bar Y lam (fun i k => W_bar i k ⊞ Δ i k) =
+           galerkinObj d_out K B A_bar Y lam W_bar) :
+    ∀ i k, Δ i k = 𝟎 := by
+  have hPyth := (galerkin_pullback_global_optimality d_out K B A_bar Y lam hlam W_bar Δ hNormal).1
+  rw [hEq] at hPyth
+  have hZero : frobSq d_out B (matMul d_out K B Δ A_bar) ⊞ (lam ⊠ frobSq d_out K Δ) = 𝟎 := by
+    apply add_left_cancel (a := galerkinObj d_out K B A_bar Y lam W_bar)
+    rw [← hPyth, add_zero]
+  have hLamQ : lam ⊠ frobSq d_out K Δ = 𝟎 :=
+    add_eq_zero_right_of_nonneg (frobSq_nonneg d_out B _) (mul_nonneg hlam (frobSq_nonneg d_out K Δ)) hZero
+  rcases OrderedCommRing.mul_eq_zero hLamQ with hL | hQ
+  · exact False.elim (hlam_ne hL)
+  · exact frobSq_eq_zero hQ
+
 /-! ===========================================================================
-    THEOREM 4: LAWVERE-ENRICHED LAX FUNCTOR DRIFT BOUND & SELF-HEALING RESET
-    (Section 6)
+    THEOREM 4: LAWVERE-ENRICHED LAX FUNCTOR DRIFT BOUND & DECOUPLED RESET (Section 6)
     =========================================================================== -/
 
 /-- Recursive compositional drift upper bound over L layers in ([0,∞], ≥, +, 0). -/
@@ -472,15 +548,14 @@ theorem lax_functor_drift_bound
   induction L with
   | zero => exact hInit
   | succ n ih =>
-    simp only [driftBound, Fin.val_last, Fin.coe_castSucc]
+    simp only [driftBound, Fin.val_last, Fin.val_castSucc]
     have hmul := OrderedCommRing.mul_le_mul_of_nonneg_left (hLip n) ih
     exact OrderedCommRing.le_trans (hStep n)
       (OrderedCommRing.add_le_add hmul (OrderedCommRing.le_refl (eps n)))
 
-/-- Self-Healing Reset Theorem: under decoupled teacher-student streaming,
-    if layer ℓ's Galerkin pullback maps drifted student state X̃_ℓ directly to teacher
-    output Y_ℓ with residual ε̃_ℓ ≤ δ_ℓ, then outgoing drift resets to δ_ℓ regardless
-    of upstream drift d(X̃_ℓ, X_ℓ). -/
+/-- Algebraic corollary for decoupled teacher-student streaming: when layer ℓ's
+    Galerkin pullback anchors directly to teacher output Y_ℓ (zero Lipschitz
+    amplification of upstream drift) with local residual ≤ δ_ℓ, outgoing drift ≤ δ_ℓ. -/
 theorem self_healing_drift_reset
     (upstream_drift local_residual δ_l : R)
     (hHeal : local_residual ≼ δ_l) :
@@ -489,49 +564,41 @@ theorem self_healing_drift_reset
   exact hHeal
 
 /-! ===========================================================================
-    THEOREM 5: VARIATIONAL ASYMMETRIC CATENOID OPTIMALITY (Appendix A, Prop A.1)
-    For spectral decay γ = 1 (and generalized via square completion):
-      K + (β S)/K ≥ 2√(β S) = K* + (β S)/K*  with equality iff K = K* = √(β S).
-    Here proved over any OrderedCommRing without needing √ or division by clearing
-    denominators: for all u > 0, u* > 0, (u² + (u*)²) · (1) ≥ 2 u u*, i.e.
-      K · K* · (K + β S / K) ≥ K · K* · (K* + β S / K*)  <=>  (K - K*)² ≥ 0!
+    THEOREM 5: ALGEBRAIC OPTIMALITY OF THE γ = 1 CATENOID STATIONARY POINT
+    (Appendix A, Proposition A.1 special case γ = 1, cleared of K · K* > 0)
     =========================================================================== -/
 
-theorem asymmetric_catenoid_variational_optimality
-    (K K_star : R) :
-    -- Clearing the positive denominator K · K_star (where β · S = K_star²):
-    -- K² + K_star² - 2 K K_star = (K - K_star)² ≥ 0, hence
-    -- 2 K K_star ≤ K² + K_star², i.e., K_star + K_star²/K_star ≤ K + K_star²/K.
+theorem sq_sub_expand (K K_star : R) :
+    (K ⊟ K_star) ⊠ (K ⊟ K_star) =
+    ((K ⊠ K) ⊞ (K_star ⊠ K_star)) ⊟ ((K ⊠ K_star) ⊞ (K ⊠ K_star)) := by
+  simp only [sub]
+  rw [right_distrib, OrderedCommRing.left_distrib, OrderedCommRing.left_distrib,
+      mul_neg, neg_mul, neg_mul, OrderedCommRing.mul_comm K_star K]
+  have hnn : ⊖ (⊖ (K_star ⊠ K_star)) = K_star ⊠ K_star := by
+    have h1 : (⊖ (K_star ⊠ K_star)) ⊞ (K_star ⊠ K_star) = 𝟎 := by
+      rw [OrderedCommRing.add_comm, OrderedCommRing.add_neg_cancel]
+    calc ⊖ (⊖ (K_star ⊠ K_star))
+        = (⊖ (⊖ (K_star ⊠ K_star))) ⊞ 𝟎 := (add_zero _).symm
+      _ = (⊖ (⊖ (K_star ⊠ K_star))) ⊞ ((⊖ (K_star ⊠ K_star)) ⊞ (K_star ⊠ K_star)) := by rw [h1]
+      _ = ((⊖ (⊖ (K_star ⊠ K_star))) ⊞ (⊖ (K_star ⊠ K_star))) ⊞ (K_star ⊠ K_star) :=
+          (OrderedCommRing.add_assoc _ _ _).symm
+      _ = 𝟎 ⊞ (K_star ⊠ K_star) := by
+          rw [OrderedCommRing.add_comm (⊖ (⊖ (K_star ⊠ K_star))), OrderedCommRing.add_neg_cancel]
+      _ = K_star ⊠ K_star := OrderedCommRing.zero_add _
+  rw [mul_neg, hnn, neg_add]
+  calc ((K ⊠ K) ⊞ (⊖ (K ⊠ K_star))) ⊞ ((⊖ (K ⊠ K_star)) ⊞ (K_star ⊠ K_star))
+      = (K ⊠ K) ⊞ ((⊖ (K ⊠ K_star)) ⊞ ((⊖ (K ⊠ K_star)) ⊞ (K_star ⊠ K_star))) :=
+          OrderedCommRing.add_assoc _ _ _
+    _ = (K ⊠ K) ⊞ ((K_star ⊠ K_star) ⊞ ((⊖ (K ⊠ K_star)) ⊞ (⊖ (K ⊠ K_star)))) := by
+          rw [← OrderedCommRing.add_assoc (⊖ (K ⊠ K_star)) (⊖ (K ⊠ K_star)),
+              OrderedCommRing.add_comm ((⊖ (K ⊠ K_star)) ⊞ (⊖ (K ⊠ K_star))) (K_star ⊠ K_star)]
+    _ = ((K ⊠ K) ⊞ (K_star ⊠ K_star)) ⊞ ((⊖ (K ⊠ K_star)) ⊞ (⊖ (K ⊠ K_star))) :=
+          (OrderedCommRing.add_assoc _ _ _).symm
+
+theorem asymmetric_catenoid_variational_optimality (K K_star : R) :
     (K ⊠ K_star) ⊞ (K ⊠ K_star) ≼ (K ⊠ K) ⊞ (K_star ⊠ K_star) := by
   have hsq : 𝟎 ≼ (K ⊟ K_star) ⊠ (K ⊟ K_star) := OrderedCommRing.sq_nonneg (K ⊟ K_star)
-  have hexp :
-      (K ⊟ K_star) ⊠ (K ⊟ K_star) =
-      ((K ⊠ K) ⊞ (K_star ⊠ K_star)) ⊟ ((K ⊠ K_star) ⊞ (K ⊠ K_star)) := by
-    simp only [sub]
-    rw [right_distrib, OrderedCommRing.left_distrib, OrderedCommRing.left_distrib,
-        mul_neg, neg_mul, neg_mul, OrderedCommRing.mul_comm K_star K]
-    -- (-a)*(-a) = a*a
-    have hnn : ⊖ (⊖ (K_star ⊠ K_star)) = K_star ⊠ K_star := by
-      have h1 : (⊖ (K_star ⊠ K_star)) ⊞ (K_star ⊠ K_star) = 𝟎 := by
-        rw [OrderedCommRing.add_comm, OrderedCommRing.add_neg_cancel]
-      calc ⊖ (⊖ (K_star ⊠ K_star))
-          = (⊖ (⊖ (K_star ⊠ K_star))) ⊞ 𝟎 := (add_zero _).symm
-        _ = (⊖ (⊖ (K_star ⊠ K_star))) ⊞ ((⊖ (K_star ⊠ K_star)) ⊞ (K_star ⊠ K_star)) := by rw [h1]
-        _ = ((⊖ (⊖ (K_star ⊠ K_star))) ⊞ (⊖ (K_star ⊠ K_star))) ⊞ (K_star ⊠ K_star) :=
-            (OrderedCommRing.add_assoc _ _ _).symm
-        _ = 𝟎 ⊞ (K_star ⊠ K_star) := by
-            rw [OrderedCommRing.add_comm (⊖ (⊖ (K_star ⊠ K_star))), OrderedCommRing.add_neg_cancel]
-        _ = K_star ⊠ K_star := OrderedCommRing.zero_add _
-    rw [mul_neg, hnn, neg_add]
-    calc ((K ⊠ K) ⊞ (⊖ (K ⊠ K_star))) ⊞ ((⊖ (K ⊠ K_star)) ⊞ (K_star ⊠ K_star))
-        = (K ⊠ K) ⊞ ((⊖ (K ⊠ K_star)) ⊞ ((⊖ (K ⊠ K_star)) ⊞ (K_star ⊠ K_star))) :=
-            OrderedCommRing.add_assoc _ _ _
-      _ = (K ⊠ K) ⊞ ((K_star ⊠ K_star) ⊞ ((⊖ (K ⊠ K_star)) ⊞ (⊖ (K ⊠ K_star)))) := by
-            rw [← OrderedCommRing.add_assoc (⊖ (K ⊠ K_star)) (⊖ (K ⊠ K_star)),
-                OrderedCommRing.add_comm ((⊖ (K ⊠ K_star)) ⊞ (⊖ (K ⊠ K_star))) (K_star ⊠ K_star)]
-      _ = ((K ⊠ K) ⊞ (K_star ⊠ K_star)) ⊞ ((⊖ (K ⊠ K_star)) ⊞ (⊖ (K ⊠ K_star))) :=
-            (OrderedCommRing.add_assoc _ _ _).symm
-  rw [hexp] at hsq
+  rw [sq_sub_expand] at hsq
   have hadd := OrderedCommRing.add_le_add hsq (OrderedCommRing.le_refl ((K ⊠ K_star) ⊞ (K ⊠ K_star)))
   rw [OrderedCommRing.zero_add] at hadd
   simp only [sub] at hadd
@@ -539,14 +606,28 @@ theorem asymmetric_catenoid_variational_optimality
       OrderedCommRing.add_neg_cancel, add_zero] at hadd
   exact hadd
 
+theorem asymmetric_catenoid_equality_iff (K K_star : R) :
+    ((K ⊠ K_star) ⊞ (K ⊠ K_star) = (K ⊠ K) ⊞ (K_star ⊠ K_star)) ↔ K = K_star := by
+  constructor
+  · intro h
+    have h0 : (K ⊟ K_star) ⊠ (K ⊟ K_star) = 𝟎 := by
+      rw [sq_sub_expand, ← h]
+      exact OrderedCommRing.add_neg_cancel _
+    exact sub_eq_zero (sq_eq_zero h0)
+  · intro h
+    subst h
+    rfl
+
 end Algebra
 
 -- Print verified axiom dependencies (confirms zero `sorry` / `sorryAx`)
 #print axioms whitened_metric_isometry
 #print axioms kantorovich_rubinstein_functional_bound
 #print axioms galerkin_pullback_global_optimality
+#print axioms galerkin_pullback_uniqueness
 #print axioms lax_functor_drift_bound
 #print axioms self_healing_drift_reset
 #print axioms asymmetric_catenoid_variational_optimality
+#print axioms asymmetric_catenoid_equality_iff
 
 end CoalgebraicQuotienting
