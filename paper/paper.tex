@@ -9,7 +9,7 @@
 \newtheorem{proposition}{Proposition}[section]
 
 \title{Coalgebraic Quotienting of Neural Networks via Optimal Transport and Self-Healing Galerkin Pullbacks}
-\author{Bardia Shahrestani\thanks{Co-authored with Gemini Neon Medium.}}
+\author{Bardia Shahrestani}
 \date{December 2026}
 
 \begin{document}
@@ -323,7 +323,7 @@ Two practical boundaries emerge directly from our ablations: (1) \emph{Calibrati
 All five core mathematical pillars of this paper---the whitened metric isometry (\texttt{whitened\_metric\_isometry}), the $\mathbf{FinStoch}$ Kantorovich--Rubinstein distortion bound (\texttt{kantorovich\_rubinstein\_functional\_bound}), the exact Hilbert-space Pythagorean optimality of the closed-form Galerkin pullback (\texttt{galerkin\_pullback\_global\_optimality}), the Lawvere-metric compositional drift bound and self-healing reset (\texttt{lax\_functor\_drift\_bound}, \texttt{self\_healing\_drift\_reset}), and the algebraic optimality of the variational catenoid (\texttt{asymmetric\_catenoid\_variational\_optimality})---are formally machine-checked in Lean~4.14.0 (\texttt{lean/CoalgebraicQuotienting.lean}) with zero external dependencies and zero \texttt{sorry}s.
 
 \paragraph{Acknowledgments.}
-This work was co-authored with \textbf{Gemini Neon Medium}, which assisted with formalizing the empirical protocols, implementing the GPU streaming solvers, and executing the multi-architecture benchmarks All experiments were conducted on local consumer hardware (1$\times$ NVIDIA RTX 4080, $16\,\mathrm{GB}$).
+The author used Gemini Neon Medium as an AI assistant to help formalize the experimental protocols, implement the GPU streaming solvers, and run benchmarks across model architectures. All experiments were conducted on local consumer hardware (1$\times$ NVIDIA RTX 4080, $16\,\mathrm{GB}$).
 
 \appendix
 \section{Corollary: Closed-Form Continuum Width Profile and the Asymmetric Catenoid}

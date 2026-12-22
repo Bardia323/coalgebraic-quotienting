@@ -3,7 +3,6 @@
   and Self-Healing Galerkin Pullbacks — Machine-Checked Lean 4 Formalization
 
   Author: Bardia Shahrestani
-  Co-authored with Gemini Neon Medium
   Toolchain: Lean 4.14.0 (self-contained, zero external dependencies, zero `sorry`)
 
   Formalizes and machine-checks the five core mathematical pillars of the paper:
